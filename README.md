@@ -107,6 +107,17 @@ window) → shell → e2e (boots the real app through the launcher and renders p
 mutation (`tools/mutator.py`, floor 0.85 over the pure modules and the shell CLIs).
 Every shipped source is either a mutation target or exempted with a stated reason.
 
+## Uninstall
+
+```bash
+bash install.sh --uninstall
+```
+
+Takes the binaries off `PATH`, removes `/usr/local/share/omarchy-pdf` and the desktop
+entries, restores the PDF handler that was default before this install, takes the
+keybinding block back out by exact content, and drops the recorded state directory.
+A file, entry or handler that is not ours is left alone.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
