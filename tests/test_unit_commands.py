@@ -128,13 +128,27 @@ class DispatchCase(unittest.TestCase):
 
     # document ops
     def test_doc_ops(self):
-        for name, op in (("info", "op_info"), ("save-as", "op_save_as"),
-                         ("print", "op_print"), ("attachments", "op_attachments"),
-                         ("layers", "op_layers"), ("forms", "op_forms"),
-                         ("annotate", "op_annotate"), ("sign", "op_sign"),
-                         ("redact", "op_redact"), ("ocr", "op_ocr")):
+        # save-as takes the destination path; the rest take none (their builders are
+        # `f(path)`), which is why the arity is refused before the builder is reached.
+        cases = (("info", "op_info", ""), ("save-as", "op_save_as", " /tmp/copy.pdf"),
+                 ("print", "op_print", ""), ("attachments", "op_attachments", ""),
+                 ("layers", "op_layers", ""), ("forms", "op_forms", ""),
+                 ("annotate", "op_annotate", ""), ("sign", "op_sign", ""),
+                 ("redact", "op_redact", ""), ("ocr", "op_ocr", ""))
+        for name, op, rest in cases:
             with self.subTest(command=name):
-                self.assertEqual(self.cmd(name), (op,))
+                expected = (op,) if not rest else (op, rest.strip())
+                self.assertEqual(self.cmd(name + rest), expected)
+
+    def test_doc_op_arity_is_a_usage_error(self):
+        # `s` (save-as) with no path, and `:info x`, used to reach the builder as a
+        # TypeError — which aborts the viewer when it escapes keyPressEvent.
+        for line, usage in (("save-as", "usage: save-as"),
+                            ("info x", "usage: info")):
+            with self.subTest(line=line):
+                with self.assertRaises(commands.CommandError) as raised:
+                    commands.dispatch(self.view, line)
+                self.assertEqual(str(raised.exception), usage)
 
     # chrome
     def test_prompt_and_quit(self):

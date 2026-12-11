@@ -399,6 +399,20 @@ class ViewerCase(unittest.TestCase):
         self.assertAlmostEqual(centre.x(), external.center().x(), delta=1.0)
         self.assertAlmostEqual(centre.y(), external.center().y(), delta=1.0)
 
+    def test_a_bad_argument_is_a_message_not_a_crash(self):
+        # run_command caught only CommandError, so `s` (save-as, no path) and `:info x`
+        # raised TypeError inside keyPressEvent — and PyQt6 turns that into qFatal: the
+        # viewer died with no traceback. The command layer now refuses the arity, and
+        # run_command keeps any other exception inside the widget.
+        messages = []
+        self.view.messageRaised.connect(lambda text, level="info": messages.append((level, text)))
+        self.view.run_command("save-as")
+        self.view.run_command("info x")
+        self.assertEqual([level for level, _ in messages], ["error", "error"])
+        self.assertEqual([text for _, text in messages],
+                         ["usage: save-as", "usage: info"])
+        self.assertTrue(self.view.isVisible())
+
     def test_hint_on_a_page_without_links_says_so(self):
         # Entering hint mode with nothing to point at used to show an empty page and eat
         # the next keystroke as a bad label ("no such hint").

@@ -231,8 +231,15 @@ def h_mark_go(view, args):
     view.mark_jump(args[0])
 
 
-def _doc_op(name: str):
+def _doc_op(name: str, arity: int = 0):
+    """A document operation with a fixed argument count.
+
+    The builders behind these take ``(path)`` — except ``copy``, which needs a
+    destination — so an arity mismatch used to reach them as a Python TypeError and
+    abort the viewer. Refusing here makes it a CommandError the user sees.
+    """
     def handler(view, args):
+        _require(args, arity, name.replace("_", "-"))
         getattr(view, f"op_{name}")(*args)
     return handler
 
@@ -331,7 +338,7 @@ _COMMANDS: list[Command] = [
     Command("mark-go", h_mark_go, "mark-go <char>", minimum=1),
     # document operations (read side)
     Command("info", _doc_op("info"), "document info"),
-    Command("save-as", _doc_op("save_as"), "save a copy"),
+    Command("save-as", _doc_op("save_as", 1), "save-as <path>"),
     Command("print", _doc_op("print"), "print the document"),
     Command("attachments", _doc_op("attachments"), "list embedded files"),
     Command("layers", _doc_op("layers"), "list optional-content layers"),

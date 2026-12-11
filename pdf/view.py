@@ -865,6 +865,12 @@ class PdfView(QGraphicsView):
             commands.dispatch(self, line)
         except commands.CommandError as exc:
             self.messageRaised.emit(str(exc), "error")
+        except Exception as exc:            # noqa: BLE001 — see below
+            # PyQt6 turns an exception escaping a virtual (this runs from keyPressEvent)
+            # into qFatal: the process aborts and the window disappears with no traceback.
+            # A command bug must therefore never leave this function; say what happened
+            # and keep reading. The type is named so a report is actionable.
+            self.messageRaised.emit(f"{type(exc).__name__}: {exc}", "error")
 
     def send_keys(self, text: str):
         """Drive the keymap from a string of tokens (used by the CLI and tests)."""
