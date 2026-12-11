@@ -12,6 +12,10 @@ All notable changes to omarchy-pdf are documented here.
   vanished with no traceback. Each document operation now has an exact arity (a `CommandError`
   with a usage line), and `run_command` keeps any other exception inside the widget, naming its
   type in the status message (#21).
+- **An indirect value is replaced whole, and an indirect `/Annots` is wrapped, not dropped.**
+  `_set_key`/`_append_ref` matched one token of a value, so `/V 7 0 R` became `/V (x) 0 R` and
+  `/Annots 12 0 R` became `/Annots [13 0 R]` — syntactically corrupt objects written into the
+  PDF, and a page's existing annotations silently detached (#22).
 - **Internal links and outline entries jumped to the page, not to the mark.** `goto_page`
   centred the *page*, so on a page taller than the window the page top sat above the
   viewport and a heading 50 pt below it ended up off-screen: on a real 56-page book at

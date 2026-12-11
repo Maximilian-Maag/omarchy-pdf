@@ -115,6 +115,12 @@ class SetKeyCase(unittest.TestCase):
         self.assertEqual(pdffile._set_key(b"<< /FT /Tx >>", b"V", b"(x)"),
                          b"<< /FT /Tx /V (x) >>")
 
+    def test_indirect_reference_value_is_replaced_whole(self):
+        # `/V 7 0 R` is three tokens. Matching one left `/V (x) 0 R`, i.e. a corrupt
+        # object that other readers reject.
+        self.assertEqual(pdffile._set_key(b"<< /V 7 0 R /FT /Tx >>", b"V", b"(x)"),
+                         b"<< /V (x) /FT /Tx >>")
+
     def test_insert_without_close(self):
         self.assertEqual(pdffile._set_key(b"/FT /Tx", b"V", b"(x)"),
                          b"/FT /Tx /V (x) >>")
@@ -138,6 +144,12 @@ class AppendRefCase(unittest.TestCase):
     def test_empty_existing_array_is_filled(self):
         self.assertEqual(pdffile._append_ref(b"<< /Annots [] >>", b"Annots", b"13 0 R"),
                          b"<< /Annots [13 0 R] >>")
+
+    def test_scalar_indirect_array_is_wrapped_not_replaced(self):
+        # /Annots can point at an array held in another object; appending must keep it.
+        self.assertEqual(pdffile._append_ref(b"<< /Type /Page /Annots 12 0 R >>",
+                                             b"Annots", b"13 0 R"),
+                         b"<< /Type /Page /Annots [12 0 R 13 0 R] >>")
 
     def test_only_the_named_key_is_touched(self):
         # /Annots here is empty while a sibling array must be left intact
