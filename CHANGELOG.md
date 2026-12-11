@@ -5,6 +5,13 @@ All notable changes to omarchy-pdf are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **A command with the wrong number of arguments is a message, not a crash.** `run_command`
+  caught only `CommandError`, and the document operations passed whatever they were given
+  straight to builders that take `(path)` — so `s` (`save-as`, no destination) and `:info x`
+  raised `TypeError` from inside `keyPressEvent`, which PyQt6 turns into `qFatal`: the window
+  vanished with no traceback. Each document operation now has an exact arity (a `CommandError`
+  with a usage line), and `run_command` keeps any other exception inside the widget, naming its
+  type in the status message (#21).
 - **Internal links and outline entries jumped to the page, not to the mark.** `goto_page`
   centred the *page*, so on a page taller than the window the page top sat above the
   viewport and a heading 50 pt below it ended up off-screen: on a real 56-page book at
