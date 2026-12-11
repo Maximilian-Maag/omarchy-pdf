@@ -102,7 +102,10 @@ def _encode_pdf_string(value: str) -> bytes:
 
 def _set_key(body: bytes, key: bytes, value: bytes) -> bytes:
     """Set ``/key value`` in a dict body, replacing an existing entry or inserting."""
-    pattern = re.compile(rb"/" + key + rb"\s*(?:\([^)]*\)|<[^>]*>|/[\w.]+|\[[^\]]*\]|\S+)")
+    # The indirect reference comes first: `/<n> <g> R` is two tokens plus R, and the
+    # single-token alternative below would match only its first number, leaving a
+    # `/> 0 R` fragment behind in the written object.
+    pattern = re.compile(rb"/" + key + rb"\s*(?:\d+\s+\d+\s+R|\([^)]*\)|<[^>]*>|/[\w.]+|\[[^\]]*\]|\S+)")
     if pattern.search(body):
         return pattern.sub(b"/" + key + b" " + value, body, count=1)
     close = body.rfind(b">>")
@@ -121,6 +124,14 @@ def _append_ref(body: bytes, key: bytes, ref: bytes) -> bytes:
     pattern = re.compile(rb"/" + key + rb"\s*\[([^\]]*)\]")
     match = pattern.search(body)
     if match is None:
+        # A scalar indirect reference (`/Annots 12 0 R`, the array living in another
+        # object) is not an array yet: wrap it so both references survive. Replacing
+        # it would drop the annotations the page already had.
+        scalar = re.search(rb"/" + key + rb"\s*(\d+\s+\d+\s+R)", body)
+        if scalar is not None:
+            existing = scalar.group(1)
+            return (body[:scalar.start()] + b"/" + key + b" [" + existing + b" " + ref
+                    + b"]" + body[scalar.end():])
         return _set_key(body, key, b"[" + ref + b"]")
     existing = match.group(1).strip()
     merged = existing + b" " + ref if existing else ref
